@@ -1,0 +1,13 @@
+MODULE main
+IVAR
+  button : boolean;
+FROZENVAR
+  enabled : boolean;
+VAR
+  lamp : boolean;
+
+ASSIGN
+  init(lamp) := FALSE;
+  next(lamp) := enabled & button;
+
+INVARSPEC !enabled -> !lamp;

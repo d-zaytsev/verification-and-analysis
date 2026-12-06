@@ -1,0 +1,37 @@
+MODULE main
+
+IVAR
+    button : boolean;
+VAR
+    door : {closed, opening, opened, closing};
+
+INIT door = closed;
+
+TRANS next(door) = case
+    door = closed & button : opening;
+    door = closed & !button : closed;
+    door = opening : opened;
+    door = opened : closing;
+    door = closing : closed;
+    esac;
+
+-- 1. Существует выполнение, в котором дверь откроется.
+CTLSPEC EF (door = opened);
+
+-- 2. При любом выполнении дверь рано или поздно откроется.
+-- CTLSPEC AF (door = opened); если никогда не нажимать кнопку, дверь не откроется
+
+-- 3. Если закрытой двери нажали кнопку,
+--    она обязательно когда-нибудь откроется.
+LTLSPEC G ((door = closed & button) -> F (door = opened));
+
+-- 4. Если дверь начала открываться,
+--    на следующем шаге она будет открыта.
+CTLSPEC AG ((door = opening) -> AX (door = opened));
+
+-- 5. Дверь никогда не находится в состоянии closing.
+-- INVARSPEC door != closing; это неправда, т.к. в closing можно попасть
+
+CTLSPEC EG (door = closed);
+LTLSPEC button U door != opened;
+

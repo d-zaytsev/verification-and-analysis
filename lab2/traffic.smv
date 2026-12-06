@@ -1,0 +1,21 @@
+MODULE main
+
+VAR
+  light : {red, green};
+  tick  : 0..2;
+
+INIT light = red;
+INIT tick = 0;
+
+TRANS next(tick) = (tick + 1) mod 3;
+TRANS next(light) = case
+    tick = 2 & light = red : green;
+    tick = 2 & light = green : red;
+    TRUE                  : light;
+  esac;
+
+-- Темпоральные спецификации (CTL)
+CTLSPEC AF (light = green); -- При любом выполнении рано или поздно наступит
+CTLSPEC EF (light = green); -- Существует хотя бы один путь, на котором наступит
+
+LTLSPEC F (light = green);
