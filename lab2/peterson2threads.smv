@@ -1,0 +1,74 @@
+MODULE main
+
+IVAR
+turn : 0..1; -- планировщик для чередования операций в потоках
+
+VAR
+want : array 0..1 of boolean;
+victim : -1..1;
+
+thread0 : thread(0, want, victim, turn);
+thread1 : thread(1, want, victim, turn);
+
+INIT want[0] = FALSE;
+INIT want[1] = FALSE;
+INIT victim = -1;
+
+JUSTICE turn = 0;
+JUSTICE turn = 1;
+
+-- голодовка
+LTLSPEC G (thread0.state = trying -> F thread0.state = critical);
+LTLSPEC G (thread1.state = trying -> F thread1.state = critical);
+-- взаимное исключение
+LTLSPEC G !(thread0.state = critical & thread1.state = critical);
+-- после начала попытки входа другой поток не должен входить в критическую секцию произвольно много раз раньше ожидающего
+CTLSPEC AG (thread0.state = trying & thread1.state != trying -> EX A [thread1.state != critical U thread0.state = critical])
+-- поток, попавший в критическую секцию, в итоге вернётся в non_critical
+CTLSPEC AG (thread0.state = critical -> AF thread0.state = non_critical)
+-- корректная работа флага
+LTLSPEC G (want[0] -> F !want[0])
+LTLSPEC G (!want[0] -> F want[0])
+LTLSPEC G (thread0.state = trying -> want[0] U thread0.state = exiting)
+LTLSPEC G (thread0.state = exiting -> !want[0] U thread0.state = trying)
+-- оба потока могут одновременно находиться в состоянии trying
+CTLSPEC EF (thread0.state = trying & thread1.state = trying)
+
+-- ==== ==== ==== ==== ==== ==== ==== ====
+
+MODULE thread(id, want, victim, turn)
+
+VAR
+  state : {non_critical, trying, critical, exiting};
+
+DEFINE 
+    should_wait := want[1-id] & victim = id;
+    is_my_turn := turn = id;
+
+INIT state = non_critical;
+
+TRANS next(state) = case
+    !is_my_turn : state;
+    -- lock()
+    state = non_critical : trying;
+    -- вход в критическую секцию
+    state = trying & should_wait : trying;
+    -- ожидание своей очереди на вход в секцию
+    state = trying : critical;
+    -- выход из критической секции
+    state = critical : exiting;
+    -- unlock()
+    state = exiting : non_critical;
+    esac;
+
+TRANS next(want[id]) = case
+    state = non_critical & next(state) = trying : TRUE; -- lock()
+    state = critical & next(state) = exiting : FALSE; -- unlock()
+    TRUE : want[id];
+    esac;
+
+TRANS next(victim) = case
+    !is_my_turn : next(victim);
+    state = non_critical & next(state) = trying : id;
+    TRUE : victim; 
+    esac;

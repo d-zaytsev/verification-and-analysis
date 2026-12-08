@@ -4,30 +4,26 @@ IVAR
 turn : 0..3; -- планировщик для чередования операций в потоках
 
 VAR
-level : array 0..3 of 0..3;
-victim : array 1..3 of 0..3;
+level : array 0..3 of -1..3;
+victim : array 1..3 of -1..3;
 
-thread1 : thread(0, level, victim, turn);
-thread2 : thread(1, level, victim, turn);
-thread3 : thread(2, level, victim, turn);
-thread4 : thread(3, level, victim, turn);
+thread0 : thread(0, level, victim, turn);
+thread1 : thread(1, level, victim, turn);
+thread2 : thread(2, level, victim, turn);
+thread3 : thread(3, level, victim, turn);
 
-INIT level[0] = 0;
-INIT level[1] = 0;
-INIT level[2] = 0;
-INIT level[3] = 0;
-INIT victim[1] = 0;
-INIT victim[2] = 0;
-INIT victim[3] = 0;
+INIT level[0] = -1;
+INIT level[1] = -1;
+INIT level[2] = -1;
+INIT level[3] = -1;
+INIT victim[1] = -1;
+INIT victim[2] = -1;
+INIT victim[3] = -1;
 
--- "A path is considered fair if and only if it satisfies all the constraints" (GF)
-JUSTICE turn = 0;
-JUSTICE turn = 1;
-JUSTICE turn = 2;
-JUSTICE turn = 3;
+JUSTICE turn = 0 | turn = 1 | turn = 2 | turn = 3;
 
-LTLSPEC F (thread1.state = critical);
-CTLSPEC AG thread1.state != critical;
+LTLSPEC F (thread0.state = critical);
+-- CTLSPEC AG thread0.state != critical;
 
 -- ==== ==== ==== ==== ==== ==== ==== ====
 
@@ -35,53 +31,62 @@ MODULE thread(id, level, victim, turn)
 
 VAR
   state : {non_critical, trying, critical, exiting};
-  j : 1..3;
+  j : 1..4;
 
 DEFINE 
-    should_wait :=
-        (victim[j] = id) &
-        (0 != id & level[0] >= j 
-        | 1 != id & level[1] >= j
-        | 2 != id & level[2] >= j
-        | 3 != id & level[3] >= j);
+    should_wait := FALSE;
+        -- (victim[j] = id) &
+        -- (0 != id & level[0] >= j 
+        -- | 1 != id & level[1] >= j
+        -- | 2 != id & level[2] >= j
+        -- | 3 != id & level[3] >= j);
     is_my_turn := turn = id;
 
 INIT state = non_critical;
 INIT j = 1;
 
 TRANS next(state) = case
-    !is_my_turn : state;
-    -- выход из критической секции
-    state = critical : exiting;
-    -- unlock()
-    state = exiting : non_critical;
     -- lock()
     state = non_critical : trying;
-    -- ожидание своей очереди на вход в секцию
-    state = trying & should_wait : trying;
-    state = trying & j < 3 : trying;
     -- вход в критическую секцию
-    state = trying & j = 3 : critical;
-    esac;
-
-TRANS next(level[id]) = case
+    state = trying & next(j) = 4 : critical;
     -- ожидание своей очереди на вход в секцию
-    state = trying : next(j); 
+    state = trying & next(j) = j : trying;
+    state = trying : trying;
     -- unlock()
-    state = exiting : 0;
-    TRUE : level[id];
-    esac;
-
-TRANS next(victim[j]) = case
-    -- ожидание своей очереди на вход в секцию
-    state = trying : id;
-    TRUE : victim[j];
+    state = exiting : non_critical;
+    -- выход из критической секции
+    state = critical : exiting;
     esac;
 
 TRANS next(j) = case
-    !is_my_turn : j;
+    !is_my_turn : j; -- контролируем очередность потоков
     state = trying & should_wait : j;
-    state = trying & j < 3 : j + 1;
-    state = non_critical : 1; 
+    state = trying & !should_wait & j < 4 : j + 1;
+    state = non_critical : 1;
     TRUE : j;
     esac;
+
+-- TRANS next(level[id]) = case
+--     -- ожидание своей очереди на вход в секцию
+--     next(j) > j : next(j); 
+--     -- unlock()
+--     next(state) = exiting : 0;
+--     TRUE : level[id];
+--     esac;
+
+-- TRANS next(victim[1]) = case
+--     next(state) = trying & next(j) = 1 : id;
+--     TRUE : next(victim[1]);
+--     esac;
+
+-- TRANS next(victim[2]) = case
+--     next(state) = trying & next(j) = 2 : id;
+--     TRUE : next(victim[2]);
+--     esac;
+
+-- TRANS next(victim[3]) = case
+--     next(state) = trying & next(j) = 3 : id;
+--     TRUE : next(victim[3]);
+--     esac;
+
