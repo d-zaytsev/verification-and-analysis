@@ -1,0 +1,23 @@
+B0:
+    → B1 [True]
+    → B2 [True]
+    → B3 [True]
+B1:
+    i = 0
+B2:
+    True
+    → B4 [True]
+    → B5 [True]
+B3:
+    print('end')
+B4:
+    i += 1
+B5:
+    i > 10
+    → B6 [False]
+B6:
+    i == 7
+    → B7 [False]
+    → B2 [False]
+B7:
+    print(i)

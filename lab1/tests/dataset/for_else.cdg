@@ -1,0 +1,17 @@
+B0:
+    → B1 [True]
+    → B2 [True]
+    → B3 [True]
+    → B4 [True]
+B1:
+    iter_0 = iter(range(5))
+B2:
+    i = next(iter_0)
+    → B5 [i]
+    → B2 [i]
+B3:
+    print('loop finished')
+B4:
+    print('end')
+B5:
+    print(i)

@@ -62,6 +62,7 @@ TRANS next(state) = case
     esac;
 
 TRANS next(want[id]) = case
+    !is_my_turn : want[id];
     state = non_critical & next(state) = trying : TRUE; -- lock()
     state = critical & next(state) = exiting : FALSE; -- unlock()
     TRUE : want[id];

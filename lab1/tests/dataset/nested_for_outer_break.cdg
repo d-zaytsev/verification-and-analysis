@@ -1,0 +1,24 @@
+B0:
+    → B1 [True]
+    → B2 [True]
+    → B3 [True]
+B1:
+    iter_0 = iter(range(5))
+B2:
+    i = next(iter_0)
+    → B4 [i]
+B3:
+    print('end')
+B4:
+    i == 3
+    → B5 [False]
+    → B6 [False]
+    → B2 [False]
+B5:
+    iter_1 = iter(range(i))
+B6:
+    j = next(iter_1)
+    → B7 [j]
+    → B6 [j]
+B7:
+    print(i, j)

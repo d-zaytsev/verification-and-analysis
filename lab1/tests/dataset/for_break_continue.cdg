@@ -1,0 +1,27 @@
+B0:
+    → B1 [True]
+    → B2 [True]
+    → B3 [True]
+B1:
+    iter_0 = iter(range(10))
+B2:
+    i = next(iter_0)
+    → B4 [i]
+    → B5 [i]
+    → B6 [StopIteration]
+B3:
+    print('end')
+B4:
+    print('Enter loop')
+B5:
+    i % 2 == 0
+    → B2 [True]
+    → B7 [False]
+B6:
+    print('no break')
+B7:
+    i > 7
+    → B8 [False]
+    → B2 [False]
+B8:
+    print(i)

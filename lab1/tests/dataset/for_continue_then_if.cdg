@@ -1,0 +1,21 @@
+B0:
+    → B1 [True]
+    → B2 [True]
+    → B3 [True]
+B1:
+    iter_0 = iter(range(10))
+B2:
+    i = next(iter_0)
+    → B4 [i]
+    → B2 [i]
+B3:
+    print('end')
+B4:
+    i % 2 == 0
+    → B5 [False]
+B5:
+    i > 5
+    → B6 [True]
+B6:
+    print('big')
+    print(i)

@@ -1,0 +1,27 @@
+B0:
+    → B1 [True]
+    → B2 [True]
+    → B3 [True]
+    → B4 [True]
+    → B5 [True]
+B1:
+    iter_0 = iter(range(10))
+B2:
+    i = next(iter_0)
+    → B6 [i]
+B3:
+    iter_0 = iter(range(3))
+B4:
+    j = next(iter_0)
+    → B7 [j]
+    → B4 [j]
+B5:
+    print('end')
+B6:
+    i == 3
+    → B8 [False]
+B7:
+    print(j)
+B8:
+    i == 5
+    → B2 [False]
